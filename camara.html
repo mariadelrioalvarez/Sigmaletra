@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signaletra - Cámara</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f0f4f8;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #2878d0;
+    }
+
+    video {
+      width: 90%;
+      max-width: 640px;
+      background: black;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 12px 25px;
+      background: #2878d0;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      margin: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Signaletra</h1>
+  <h2>Prueba de cámara web</h2>
+
+  <button id="activar">Activar cámara</button>
+  <button id="detener" disabled>Detener cámara</button>
+
+  <p id="estado">Cámara desactivada</p>
+
+  <video id="video" autoplay playsinline muted></video>
+
+  <script>
+    const video = document.getElementById("video");
+    const estado = document.getElementById("estado");
+    const activar = document.getElementById("activar");
+    const detener = document.getElementById("detener");
+
+    let stream = null;
+
+    activar.addEventListener("click", async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false
+        });
+
+        video.srcObject = stream;
+
+        estado.textContent = "Cámara activada correctamente";
+        activar.disabled = true;
+        detener.disabled = false;
+
+      } catch (error) {
+        estado.textContent = "Error: " + error.message;
+        console.error(error);
+      }
+    });
+
+    detener.addEventListener("click", () => {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+
+      video.srcObject = null;
+      estado.textContent = "Cámara desactivada";
+      activar.disabled = false;
+      detener.disabled = true;
+    });
+  </script>
+
+</body>
+</html>
