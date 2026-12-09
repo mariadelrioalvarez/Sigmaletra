@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Signaletra</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f0f4f8;
+        }
+
+        #contenedor {
+            position: relative;
+            width: 640px;
+            max-width: 95%;
+            margin: 20px auto;
+        }
+
+        video, canvas {
+            width: 100%;
+            border-radius: 12px;
+        }
+
+        canvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: #2878d0;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #185ba5;
+        }
+
+        button:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        #estado {
+            font-weight: bold;
+            margin: 15px;
+        }
+
+        #ayuda {
+            max-width: 600px;
+            margin: 15px auto;
+            padding: 12px;
+            background: white;
+            border-radius: 10px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Signaletra</h1>
+    <h2>Reconocimiento de manos</h2>
+
+    <button id="iniciar">Activar cámara</button>
+    <button id="detener">Detener cámara</button>
+
+    <p id="estado">Esperando...</p>
+
+    <div id="ayuda">
+        <p id="informacion">
+            Pulsa Activar cámara y permite el acceso cuando Chrome lo solicite.
+        </p>
+    </div>
+
+    <div id="contenedor">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+    </div>
+
+    <script type="module">
+
+        import {
+            FilesetResolver,
+            HandLandmarker,
+            DrawingUtils
+        } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs";
+
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        const estado = document.getElementById("estado");
+        const informacion = document.getElementById("informacion");
+
+        const botonIniciar = document.getElementById("iniciar");
+        const botonDetener = document.getElementById("detener");
+
+        let detector = null;
+        let stream = null;
+        let animacion = null;
+        let iniciando = false;
+
+        // Cargar MediaPipe
+
+        async function cargarMediaPipe() {
+
+            if (detector) return;
+
+            estado.textContent = "Cargando MediaPipe...";
+
+            const vision = await FilesetResolver.forVisionTasks(
+                "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
+            );
+
+            detector = await HandLandmarker.createFromOptions(
+                vision,
+                {
+                    baseOptions: {
+                        modelAssetPath:
+                            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
+                    },
+
+                    runningMode: "VIDEO",
+                    numHands: 2
+                }
+            );
+        }
+
+        // Activar cámara
+
+        
+async function iniciar() {
+
+    try {
+
+        estado.textContent = "Comprobando cámara...";
+
+        if (!window.isSecureContext) {
+            throw new Error("Se necesita una conexión segura HTTPS.");
+        }
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+            throw new Error("El navegador no permite acceder a la cámara.");
+        }
+
+        estado.textContent = "Solicitando permiso de cámara...";
+
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+        });
+
+        video.srcObject = stream;
+
+        await video.play();
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        estado.textContent = "Cámara activada. Cargando reconocimiento...";
+
+        await cargarMediaPipe();
+
+        detectar();
+
+    } catch (error) {
+
+        console.error(error);
+
+        estado.textContent =
+            error.name + ": " + error.message;
+
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+
+        boton.disabled = false;
+    }
+}
+
+
+        // Reconocimiento de manos
+
+        function detectar() {
+
+            if (!stream || !detector) return;
+
+            if (video.readyState >= 2) {
+
+                const resultado = detector.detectForVideo(
+                    video,
+                    performance.now()
+                );
+
+                ctx.clearRect(
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height
+                );
+
+                const dibujo = new DrawingUtils(ctx);
+
+                if (resultado.landmarks.length > 0) {
+
+                    estado.textContent =
+                        "Manos detectadas: " +
+                        resultado.landmarks.length;
+
+                    for (const mano of resultado.landmarks) {
+
+                        dibujo.drawConnectors(
+                            mano,
+                            HandLandmarker.HAND_CONNECTIONS,
+                            {
+                                color: "#00FF00",
+                                lineWidth: 3
+                            }
+                        );
+
+                        dibujo.drawLandmarks(
+                            mano,
+                            {
+                                color: "#FF0000",
+                                lineWidth: 2
+                            }
+                        );
+
+                    }
+
+                } else {
+
+                    estado.textContent = "No se detectan manos";
+
+                }
+            }
+
+            animacion = requestAnimationFrame(detectar);
+        }
+
+        // Detener cámara
+
+        function liberarCamara() {
+
+            if (animacion !== null) {
+
+                cancelAnimationFrame(animacion);
+                animacion = null;
+            }
+
+            if (stream) {
+
+                stream.getTracks().forEach(track => {
+                    track.stop();
+                });
+
+                stream = null;
+            }
+
+            video.srcObject = null;
+
+            ctx.clearRect(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+        }
+
+        function detener() {
+
+            liberarCamara();
+
+            estado.textContent = "Cámara detenida.";
+
+            informacion.textContent =
+                "Puedes volver a activar la cámara cuando quieras.";
+
+            botonIniciar.disabled = false;
+        }
+
+        // Eventos
+
+        botonIniciar.addEventListener("click", iniciar);
+
+        botonDetener.addEventListener("click", detener);
+
+    </script>
+
+</body>
+</html>
