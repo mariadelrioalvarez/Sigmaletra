@@ -94,6 +94,61 @@
 
 
     <p id="estado">Esperando...</p>
+<div id="aprendizaje">
+
+    <h3>Enseñar letras a Signaletra</h3>
+
+    <label>Selecciona la letra:</label>
+
+    <select id="letra">
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+        <option value="D">D</option>
+        <option value="E">E</option>
+        <option value="F">F</option>
+        <option value="G">G</option>
+        <option value="H">H</option>
+        <option value="I">I</option>
+        <option value="J">J</option>
+        <option value="K">K</option>
+        <option value="L">L</option>
+        <option value="M">M</option>
+        <option value="N">N</option>
+        <option value="O">O</option>
+        <option value="P">P</option>
+        <option value="Q">Q</option>
+        <option value="R">R</option>
+        <option value="S">S</option>
+        <option value="T">T</option>
+        <option value="U">U</option>
+        <option value="V">V</option>
+        <option value="W">W</option>
+        <option value="X">X</option>
+        <option value="Y">Y</option>
+        <option value="Z">Z</option>
+    </select>
+
+    <br><br>
+
+    <label>¿Qué mano estás enseñando?</label>
+
+    <select id="manoElegida">
+        <option value="derecha">Derecha</option>
+        <option value="izquierda">Izquierda</option>
+    </select>
+
+    <br><br>
+
+    <button id="guardar">
+        Guardar ejemplo
+    </button>
+
+    <p id="mensajeAprendizaje">
+        Todavía no has enseñado ninguna letra.
+    </p>
+
+</div>
 
 
 
@@ -164,6 +219,47 @@
 
         let ultimaMarcaTiempo = -1;
 
+// SISTEMA DE APRENDIZAJE
+
+let letrasAprendidas = JSON.parse(
+    localStorage.getItem("letrasAprendidas") || "{}"
+);
+
+let ultimaManoDetectada = null;
+
+const selectorLetra = document.getElementById("letra");
+
+const selectorMano = document.getElementById("manoElegida");
+
+const botonGuardar = document.getElementById("guardar");
+
+const mensajeAprendizaje =
+    document.getElementById("mensajeAprendizaje");
+function normalizarMano(mano) {
+
+    const muñeca = mano[0];
+
+    const referencia = mano[9];
+
+    const escala = Math.sqrt(
+        Math.pow(referencia.x - muñeca.x, 2) +
+        Math.pow(referencia.y - muñeca.y, 2) +
+        Math.pow(referencia.z - muñeca.z, 2)
+    );
+
+    if (escala === 0) return null;
+
+    return mano.flatMap(punto => [
+
+        (punto.x - muñeca.x) / escala,
+
+        (punto.y - muñeca.y) / escala,
+
+        (punto.z - muñeca.z) / escala
+
+    ]);
+
+}
 
 
 
@@ -436,6 +532,10 @@
 
 
                     if (resultado.landmarks.length > 0) {
+                        // Guardar la mano detectada
+                        
+                            ultimaManoDetectada = resultado.landmarks[0];
+
 
 
                         estado.textContent =
@@ -476,6 +576,8 @@
 
                     } else {
 
+
+                       ultimaManoDetectada = null;
 
                         estado.textContent = "No se detectan manos";
 
