@@ -151,16 +151,12 @@
     <p id="mensajeAprendizaje">
         Todavía no has enseñado ninguna letra.
     </p>
-    <h3>Letra reconocida</h3>
+    <h3>Mis letras aprendidas</h3>
 
-<p id="letraReconocida" style="
-    font-size: 40px;
-    font-weight: bold;
-    color: #d6507d;
-">
-    --
-</p>
-<h3>Letra reconocida</h3>
+<div id="listaLetras">
+    Todavía no has guardado ninguna letra.
+</div>
+    <h3>Letra reconocida</h3>
 
 <p id="letraReconocida" style="
     font-size: 40px;
@@ -325,6 +321,161 @@ function guardarEjemplo() {
         letrasAprendidas[letra].length;
 
 }
+
+// ELEMENTO QUE MOSTRARÁ LAS LETRAS GUARDADAS
+
+const listaLetras = document.getElementById("listaLetras");
+
+
+// MOSTRAR TODAS LAS LETRAS APRENDIDAS
+
+function actualizarListaAprendidas() {
+
+    listaLetras.innerHTML = "";
+
+    const letras = Object.keys(letrasAprendidas);
+
+    if (letras.length === 0) {
+
+        listaLetras.textContent =
+            "Todavía no has guardado ninguna letra.";
+
+        return;
+    }
+
+    letras.forEach(letra => {
+
+        const ejemplos = letrasAprendidas[letra];
+
+        // Crear apartado de cada letra
+
+        const apartado = document.createElement("div");
+
+        apartado.style.background = "#fff";
+        apartado.style.padding = "12px";
+        apartado.style.margin = "10px";
+        apartado.style.borderRadius = "10px";
+
+        // Nombre y cantidad de ejemplos
+
+        const titulo = document.createElement("h3");
+
+        titulo.textContent =
+            letra + " - " + ejemplos.length + " ejemplos";
+
+        apartado.appendChild(titulo);
+
+        // Mostrar cada ejemplo
+
+        ejemplos.forEach((ejemplo, indice) => {
+
+            const fila = document.createElement("p");
+
+            fila.textContent =
+                "Ejemplo " + (indice + 1) +
+                " - Mano: " + ejemplo.mano + " ";
+
+            // Botón para borrar un ejemplo
+
+            const botonBorrar = document.createElement("button");
+
+            botonBorrar.textContent = "Borrar ejemplo";
+            botonBorrar.style.background = "#d6507d";
+
+            botonBorrar.addEventListener("click", () => {
+
+                borrarEjemplo(letra, indice);
+
+            });
+
+            fila.appendChild(botonBorrar);
+
+            apartado.appendChild(fila);
+
+        });
+
+        // Botón para borrar todos los ejemplos de esa letra
+
+        const botonBorrarLetra = document.createElement("button");
+
+        botonBorrarLetra.textContent = "Borrar toda la letra";
+        botonBorrarLetra.style.background = "#a83255";
+
+        botonBorrarLetra.addEventListener("click", () => {
+
+            borrarLetra(letra);
+
+        });
+
+        apartado.appendChild(botonBorrarLetra);
+
+        listaLetras.appendChild(apartado);
+
+    });
+
+}
+
+
+// BORRAR UN EJEMPLO CONCRETO
+
+function borrarEjemplo(letra, indice) {
+
+    const confirmar = confirm(
+        "¿Quieres borrar este ejemplo de la letra " + letra + "?"
+    );
+
+    if (!confirmar) return;
+
+    letrasAprendidas[letra].splice(indice, 1);
+
+    if (letrasAprendidas[letra].length === 0) {
+
+        delete letrasAprendidas[letra];
+
+    }
+
+    guardarCambios();
+
+}
+
+
+// BORRAR TODOS LOS EJEMPLOS DE UNA LETRA
+
+function borrarLetra(letra) {
+
+    const confirmar = confirm(
+        "¿Quieres borrar TODOS los ejemplos de la letra " + letra + "?"
+    );
+
+    if (!confirmar) return;
+
+    delete letrasAprendidas[letra];
+
+    guardarCambios();
+
+}
+
+
+// GUARDAR LOS CAMBIOS Y ACTUALIZAR LA PANTALLA
+
+function guardarCambios() {
+
+    localStorage.setItem(
+        "letrasAprendidas",
+        JSON.stringify(letrasAprendidas)
+        
+    );
+
+    actualizarListaAprendidas();
+
+    letraReconocida.textContent = "--";
+
+}
+
+
+// MOSTRAR LAS LETRAS AL ABRIR LA PÁGINA
+
+actualizarListaAprendidas();
 
 
 // CONECTAR EL BOTÓN GUARDAR
