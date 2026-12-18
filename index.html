@@ -147,7 +147,24 @@
     <p id="mensajeAprendizaje">
         Todavía no has enseñado ninguna letra.
     </p>
+    <h3>Letra reconocida</h3>
 
+<p id="letraReconocida" style="
+    font-size: 40px;
+    font-weight: bold;
+    color: #d6507d;
+">
+    --
+</p>
+<h3>Letra reconocida</h3>
+
+<p id="letraReconocida" style="
+    font-size: 40px;
+    font-weight: bold;
+    color: #d6507d;
+">
+    --
+</p>
 </div>
 
 
@@ -258,6 +275,123 @@ function normalizarMano(mano) {
         (punto.z - muñeca.z) / escala
 
     ]);
+
+}
+
+// ELEMENTO DONDE SE MOSTRARÁ LA LETRA
+
+const letraReconocida = document.getElementById("letraReconocida");
+
+
+// FUNCIÓN PARA GUARDAR UNA LETRA
+
+function guardarEjemplo() {
+
+    if (!ultimaManoDetectada) {
+
+        mensajeAprendizaje.textContent =
+            "Primero debes colocar la mano delante de la cámara.";
+
+        return;
+    }
+
+    const letra = selectorLetra.value;
+    const mano = selectorMano.value;
+
+    const puntos = normalizarMano(ultimaManoDetectada);
+
+    if (!puntos) return;
+
+    if (!letrasAprendidas[letra]) {
+        letrasAprendidas[letra] = [];
+    }
+
+    letrasAprendidas[letra].push({
+        mano: mano,
+        puntos: puntos
+    });
+
+    localStorage.setItem(
+        "letrasAprendidas",
+        JSON.stringify(letrasAprendidas)
+    );
+
+    mensajeAprendizaje.textContent =
+        "Letra " + letra + " guardada. Ejemplos: " +
+        letrasAprendidas[letra].length;
+
+}
+
+
+// CONECTAR EL BOTÓN GUARDAR
+
+botonGuardar.addEventListener("click", guardarEjemplo);
+
+
+// FUNCIÓN PARA CALCULAR LA DISTANCIA
+
+function calcularDistancia(mano1, mano2) {
+
+    let suma = 0;
+
+    for (let i = 0; i < mano1.length; i++) {
+
+        suma += Math.pow(mano1[i] - mano2[i], 2);
+
+    }
+
+    return Math.sqrt(suma / mano1.length);
+
+}
+
+
+// FUNCIÓN PARA RECONOCER LETRAS
+
+function reconocerLetra(manoDetectada) {
+
+    const puntosActuales = normalizarMano(manoDetectada);
+
+    if (!puntosActuales) return;
+
+    let mejorLetra = null;
+    let menorDistancia = Infinity;
+
+    for (const letra in letrasAprendidas) {
+
+        for (const ejemplo of letrasAprendidas[letra]) {
+
+            const distancia = calcularDistancia(
+                puntosActuales,
+                ejemplo.puntos
+            );
+
+            if (distancia < menorDistancia) {
+
+                menorDistancia = distancia;
+                mejorLetra = letra;
+
+            }
+
+        }
+
+    }
+
+    if (mejorLetra === null) {
+
+        letraReconocida.textContent = "--";
+        return;
+
+    }
+
+    if (menorDistancia < 0.35) {
+
+        letraReconocida.textContent = mejorLetra;
+
+    } else {
+
+        letraReconocida.textContent = "?";
+
+    }
 
 }
 
@@ -532,15 +666,18 @@ function normalizarMano(mano) {
 
 
                     if (resultado.landmarks.length > 0) {
-                        // Guardar la mano detectada
-                        
-                            ultimaManoDetectada = resultado.landmarks[0];
 
+    // Guardar la mano detectada
 
+    ultimaManoDetectada = resultado.landmarks[0];
 
-                        estado.textContent =
-                            "Manos detectadas: " +
-                            resultado.landmarks.length;
+    // Reconocer la letra
+
+    reconocerLetra(resultado.landmarks[0]);
+
+    estado.textContent =
+        "Manos detectadas: " +
+        resultado.landmarks.length;
 
 
                         for (const mano of resultado.landmarks) {
@@ -574,15 +711,15 @@ function normalizarMano(mano) {
                         }
 
 
-                    } else {
+                   } else {
 
+    ultimaManoDetectada = null;
 
-                       ultimaManoDetectada = null;
+    letraReconocida.textContent = "--";
 
-                        estado.textContent = "No se detectan manos";
+    estado.textContent = "No se detectan manos";
 
-
-                    }
+}
 
 
                 }
